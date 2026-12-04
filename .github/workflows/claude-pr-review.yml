@@ -164,12 +164,25 @@ jobs:
             exit 1
           fi
 
-          jq -r '.content[0].text' response.json > review_result.md
+          jq -r '[.content[]? | select(.type == "text") | .text] | join("\n")' response.json > review_result.md
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
-      - name: Post review comment
+      - name: Check review text
+        id: reviewtext
         if: steps.changed.outputs.skip == 'false' && steps.review.conclusion == 'success'
+        run: |
+          # A response without a text block (e.g. thinking only) must not be posted as "null"
+          BODY=$(tr -d '[:space:]' < review_result.md)
+          if [ -z "$BODY" ] || [ "$BODY" = "null" ]; then
+            echo "has_text=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Claude API response has no text block; review comment not posted"
+          else
+            echo "has_text=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post review comment
+        if: steps.changed.outputs.skip == 'false' && steps.review.conclusion == 'success' && steps.reviewtext.outputs.has_text == 'true'
         run: |
           COMMENT_BODY=$(cat review_result.md)
           HEADER="🤖 **Claude AI Code Review**"
