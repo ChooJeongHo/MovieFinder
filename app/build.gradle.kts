@@ -21,7 +21,9 @@ val localProperties = Properties().apply {
 android {
     namespace = "com.choo.moviefinder"
     compileSdk {
-        version = release(AndroidConfig.COMPILE_SDK)
+        version = release(AndroidConfig.COMPILE_SDK) {
+            minorApiLevel = AndroidConfig.COMPILE_SDK_MINOR
+        }
     }
 
     defaultConfig {
