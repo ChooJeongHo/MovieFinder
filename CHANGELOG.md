@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-10-16
+## [Unreleased] — 2026-12-08
 
 ### 새 기능
 - KOFIC 박스오피스 일별/주간 TOP 10 연동 (TMDB 매칭, 홈 화면 표시)
@@ -16,6 +16,7 @@
 - 박스오피스 위젯에 일별/주간 전환 배지 추가 — 탭하면 기간이 바뀌고 기간별 스냅샷을 따로 보관해 즉시 새로고침 (2026-09-18)
 - Material You 동적 색상 적용 — XML 화면과 Compose 화면(검색 결과·온보딩) 모두, Android 12(API 31) 이상에서 적용되고 그 미만은 기존 팔레트. 삼성 One UI(실기기 SM-S926N)는 배경화면을 바꿔도 팔레트를 자동으로 만들지 않아, 설정에서 컬러 팔레트를 직접 골라야 앱 색이 바뀜 (2026-09-23)
 - TMDB 영화 정보가 앱 언어(Per-App Language)를 따름 — English로 바꾸면 상세·배우·트렌딩·discover·개봉예정·홈 목록의 제목/줄거리가 영어로 표시. 검색 결과는 데이터를 한국어 기준으로 유지(KMRB 등급 필터가 한국어 제목으로 매칭)하고 화면에 보이는 카드의 제목만 앱 언어로 표시. 언어를 바꾸면 홈 캐시를 즉시 무효화 (2026-09-29)
+- 백업 복원 시 같은 시청 기록(영화 ID·시청 시각·제목)은 중복 삽입하지 않고 건너뜀 — 백업 안에서 겹치면 첫 항목만 삽입. 이미 DB에 들어간 중복 기록은 정리하지 않음 (2026-11-27)
 
 ### 버그 수정
 - 딥링크(movie/stats) 진입 후 뒤로가기 시 온보딩 화면이 재등장하던 문제 3건 수정
@@ -32,6 +33,8 @@
 - 상세: 메모 입력란이 키보드에 가려지고 스크롤로도 닿지 않던 문제 수정 (2026-10-14)
 - 상세: 메모를 저장해도 메모 목록이 그려지지 않던 문제 수정 — `rv_memos`의 `setHasFixedSize(true)` + `wrap_content` 조합이 원인 (2026-10-15)
 - 상세: 출연진·비슷한 영화·추천 영화·리뷰 목록이 제목만 보이고 비어 있던 문제 수정 — `rvReviews`와 가로 목록(`setupHorizontal`)의 `setHasFixedSize(true)` + `wrap_content` 조합이 원인 (2026-10-16)
+- `image.tmdb.org` 이미지가 대부분 로드되지 않던 문제 수정 — 2026-10-14 인증서 재발급으로 앱의 핀이 서버 체인과 맞지 않았음. 리프 핀을 빼고 루트 2개 + 중간 CA 3개로 재구성(OS 층·앱 층 같은 집합), OS 층 핀 만료는 2027-06-30. 에뮬레이터·실기기 성공률 4.7~11.8% → 100% (2026-10-22)
+- 백업에서 복원한 시청 기록에 장르 행이 생성되지 않던 문제 수정 — 장르 통계가 읽는 행을 평소 저장 경로와 같은 규칙으로 생성 (2026-11-26)
 
 ### 성능/보안
 - 박스오피스-TMDB 매칭의 N+1 네트워크 호출 문제 해결 (로컬 캐시 우선 매칭)
@@ -46,6 +49,11 @@
 - `Claude Code Review` 워크플로우에서 Dependabot PR 제외 (`claude-pr-review.yml`이 이미 리뷰) (2026-09-29)
 - Kotlin 컴파일러/Lint 경고 정리 — `kotlinx.datetime.Instant` → `kotlin.time.Instant` 등, 컴파일 경고 15 → 11개 (남은 11개는 `SecureTokenStore`의 `EncryptedSharedPreferences`/`MasterKey` deprecated로 의도적 유지) (2026-09-20)
 - 테스트 추가: 언어 선택 다이얼로그 Espresso 3개, 동적 색상 Espresso 2개(`MainActivityDynamicColorTest`), `MovieFinderTheme` 색상 분기 유닛 테스트, WorkManager `ExistingWorkPolicy` 회귀 테스트. 유닛 테스트 856 → 987개 (2026-09-16 → 2026-10-16)
+- `cert-pin-check`: `image.tmdb.org`는 체인 일치에 더해 `network_security_config.xml`(OS 층)과 `NetworkModule.kt`(앱 층)의 핀 집합이 같은지도 확인 (2026-10-22)
+- 백업 복원 계측 테스트 `BackupRestoreGenreTest` 7개 추가 — androidTest `@Test` 34 → 41개, CI는 androidTest를 실행하지 않음 (2026-11-26 ~ 11-27)
+- `Claude PR Code Review`: 응답의 text 블록만 골라 게시하고, 비어 있으면 `null` 코멘트를 올리는 대신 경고만 남김 (2026-12-04)
+- Compose BOM 2026.09.00 → 2026.12.00, `:app`의 `compileSdk` 37 → 37.1 (새 Compose 아티팩트 요구, `targetSdk` 36은 유지) (2026-12-07)
+- 정기 의존성 업데이트: AGP 9.4.1 → 9.5.3, Gradle 9.8.1 → 9.9.2, KSP 2.3.12 → 2.3.15, Hilt 2.60.1 → 2.61, OkHttp 5.5.0 → 5.5.1, Paging 3.5.2 → 3.5.3, DataStore 1.2.1 → 1.3.0, android-youtube-player 13.0.0 → 13.1.0, MockK 1.14.11 → 1.14.12, `actions/setup-java` 6.0.1 → 6.3.0 (2026-10-19 ~ 12-07)
 
 ## [1.0.0] — 2026-06-29
 
