@@ -23,8 +23,8 @@
 |------|------|------|
 | **Android Studio** | Meerkat 이상 권장 | |
 | **JDK** | **21** (필수) | AGP 9.x는 JDK 17로는 빌드 안 됨 |
-| **Gradle** | 9.8.2 | Wrapper로 자동 설치됨 |
-| **AGP** | 9.5.1 | Kotlin 2.3.21 내장 |
+| **Gradle** | 9.9.2 | Wrapper로 자동 설치됨 |
+| **AGP** | 9.5.3 | Kotlin 2.3.21 내장 |
 
 > Android Studio → Settings → Build → Gradle JDK 를 **JDK 21**로 설정하세요.
 
@@ -49,6 +49,7 @@ sdk.dir=/Users/<your-username>/Library/Android/sdk
 
 # TMDB API 키 (https://www.themoviedb.org/settings/api 에서 발급)
 TMDB_API_KEY=여기에_v3_API_키_입력
+# 아래 v4 토큰은 TMDB 계정 연동에만 쓰인다
 TMDB_READ_ACCESS_TOKEN=여기에_v4_Read_Access_Token_입력
 
 # KOFIC(영화진흥위원회) Open API 키 (https://www.kobis.or.kr/kobisopenapi 에서 발급, 홈 화면 박스오피스용)
@@ -165,7 +166,7 @@ app/src/main/java/com/choo/moviefinder/
 
 | 파일 | 역할 |
 |------|------|
-| `buildSrc/AndroidConfig.kt` | compileSdk, minSdk, 버전 상수 한 곳 관리 |
+| `buildSrc/src/main/kotlin/AndroidConfig.kt` | compileSdk, minSdk, 버전 상수 한 곳 관리 |
 | `di/NetworkModule.kt` | Retrofit, OkHttp, CertificatePinner 설정 |
 | `di/DatabaseModule.kt` | Room DB 초기화, DAO 바인딩 |
 | `core/util/CoroutineExt.kt` | `launchWithErrorHandler`, `suspendRunCatching`, `WhileSubscribed5s` |
@@ -255,7 +256,7 @@ PR 전에 직접 확인하세요:
 ### ❌ 실수 1: `local.properties` 키 누락
 
 **증상**: 빌드는 성공하지만 앱 실행 시 `401 Unauthorized`.  
-**해결**: `local.properties`에 `TMDB_API_KEY`와 `TMDB_READ_ACCESS_TOKEN` 모두 추가.
+**해결**: `local.properties`에 `TMDB_API_KEY` 추가. TMDB 계정 연동에서만 401이면 `TMDB_READ_ACCESS_TOKEN`을 확인.
 
 ---
 
@@ -404,8 +405,8 @@ ViewModel에서 코루틴 에러 처리의 표준 패턴입니다.
 fun CoroutineScope.launchWithErrorHandler(
     onError: suspend (ErrorType) -> Unit,
     block: suspend () -> Unit
-) {
-    launch {
+): Job {
+    return launch {
         try {
             block()
         } catch (e: CancellationException) {
@@ -522,7 +523,7 @@ val isFavorite: StateFlow<Boolean> = toggle.isFavorite(movieId)
 
 ```kotlin
 // 1단계: 핵심 데이터(영화 상세 + 등급) → Success 상태로 전환
-_uiState.value = DetailUiState.Success(detail = movieDetail, certification = cert)
+_uiState.value = DetailUiState.Success(movieDetail = movieDetail, certification = cert)
 
 // 2단계: 보조 데이터 완료 시마다 update (null = 아직 로딩 중)
 _uiState.update { current ->
@@ -531,7 +532,7 @@ _uiState.update { current ->
 }
 ```
 
-> `DetailUiState.Success`의 `credits`, `similar`, `reviews` 등은 nullable입니다.  
+> `DetailUiState.Success`의 `credits`, `similarMovies`, `reviews` 등은 nullable입니다.  
 > Fragment에서 null 체크로 로딩 중/완료를 구분합니다.
 
 ---
@@ -549,7 +550,7 @@ abstract class FavoriteMovieDao {
 
     @Transaction
     open suspend fun toggleFavorite(entity: FavoriteMovieEntity) {
-        if (isFavoriteNow(entity.id)) delete(entity.id)
+        if (isFavoriteOnce(entity.id)) deleteById(entity.id)
         else insert(entity)
     }
 }
@@ -589,4 +590,4 @@ override suspend fun load(...): MediatorResult {
 
 ---
 
-*최종 업데이트: 2026-10-16 | 프로젝트 기준 버전: Room DB v25, AGP 9.5.1, Gradle 9.8.2*
+*최종 업데이트: 2026-12-08 | 프로젝트 기준 버전: Room DB v25, AGP 9.5.3, Gradle 9.9.2*

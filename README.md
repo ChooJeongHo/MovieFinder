@@ -6,7 +6,7 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![minSdk](https://img.shields.io/badge/minSdk-24-brightgreen.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF.svg?logo=kotlin&logoColor=white)
-![AGP](https://img.shields.io/badge/AGP-9.5.1-green.svg)
+![AGP](https://img.shields.io/badge/AGP-9.5.3-green.svg)
 
 Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모드, 페이징, 딥링크 등 실무 수준의 기능을 구현했습니다.
 
@@ -41,10 +41,10 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Category | Stack |
 |----------|-------|
 | Language | Kotlin 2.3.21 |
-| Build | AGP 9.5.1, Gradle 9.8.2, KSP 2.3.12 |
+| Build | AGP 9.5.3, Gradle 9.9.2, KSP 2.3.15 |
 | UI | XML Layouts + ViewBinding (대부분 화면), Jetpack Compose(검색 결과 화면 일부 + 온보딩 화면), Jetpack Glance(박스오피스 위젯), Material Components 1.14.0 |
 | Architecture | Clean Architecture, MVVM |
-| DI | Hilt 2.60.1 |
+| DI | Hilt 2.61 |
 | Network | Retrofit 3.0.0, OkHttp 5.5.1, kotlinx.serialization 1.11.0 |
 | Database | Room 2.8.5, Typed DataStore 1.3.0 |
 | Async | Coroutines, Flow, StateFlow, Channel |
@@ -53,7 +53,7 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Navigation | Navigation Component 2.10.2, Safe Args |
 | Security | Certificate Pinning (OkHttp), EncryptedSharedPreferences |
 | Background | WorkManager 2.12.0 |
-| Test | JUnit 4, MockK 1.14.11, Turbine 1.2.1 (987개 유닛 + 34개 Espresso) |
+| Test | JUnit 4, MockK 1.14.12, Turbine 1.2.1 (987개 유닛 + 41개 계측 테스트) |
 | CI/CD | GitHub Actions (Build / Test / Coverage / Cert Pinning / Claude 자동 리뷰 / Auto-merge) |
 | Static Analysis | Detekt 2.0.0-alpha.6 + KtLint |
 
@@ -176,15 +176,15 @@ KMRB에 일괄 조회 API가 없어 결과를 항목별로 조회해 걸러냅�
 
 ## Testing
 
-유닛 테스트 **987개** + Espresso UI 테스트 **34개** | Line Coverage **78%** | Branch Coverage **72%**
+유닛 테스트 **987개** + 계측(androidTest) 테스트 **41개** | Line Coverage **78%** | Branch Coverage **72%**
 
-> 커버리지는 2026-10-16 `jacocoTestReport` 실측(유닛 테스트 기준): Line 78.48% / Branch 72.15% / Instruction 73.91%. Espresso 34개는 `@Test` 개수이며 CI는 androidTest를 실행하지 않습니다.
+> 커버리지는 2026-12-08 `jacocoTestReport` 리포트(같은 코드의 12-07 유닛 테스트 실행분): Line 78.41% / Branch 71.63% / Instruction 73.64%. 계측 테스트 41개는 `@Test` 개수(Espresso UI 테스트와 Room 백업 복원 테스트 7개 포함)이며 CI는 androidTest를 실행하지 않습니다.
 
 ```bash
 # 유닛 테스트
 ./gradlew testDebugUnitTest
 
-# UI 테스트 (에뮬레이터/실기기 필요)
+# 계측 테스트 (에뮬레이터/실기기 필요)
 ./gradlew connectedDebugAndroidTest
 
 # 커버리지 리포트 (최소 50% 기준)
@@ -221,6 +221,7 @@ KMRB에 일괄 조회 API가 없어 결과를 항목별로 조회해 걸러냅�
 
 ```properties
 TMDB_API_KEY=your_tmdb_api_key
+TMDB_READ_ACCESS_TOKEN=your_v4_token   # 선택 - TMDB 계정 연동(v4) 기능
 KOFIC_API_KEY=your_kofic_api_key       # 선택 - 박스오피스 기능
 KOFB_API_KEY=your_kmrb_api_key         # 선택 - KMRB 관람등급 기능 (키 이름은 KOFB_API_KEY)
 ```
@@ -247,9 +248,9 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 
 ## Requirements
 
-- Android Studio (AGP 9.5.1)
+- Android Studio (AGP 9.5.3)
 - JDK 21+
-- compileSdk 37 / minSdk 24 / targetSdk 36
+- compileSdk 37.1 (`:app` 모듈) / minSdk 24 / targetSdk 36
 
 ## License
 

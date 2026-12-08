@@ -1,6 +1,6 @@
 # Network Security Report — MovieFinder
 
-> Generated: 2026-06-30 (최종 갱신: 2026-10-16 — 아래 "2026-09-16", "2026-10-07" 절과 "잔여 고려 사항" 참고)
+> Generated: 2026-06-30 (최종 갱신: 2026-12-08 — 코드·CI 실행 로그 대조이며 서버에 접속해 인증서를 재측정하지는 않음. 아래 "2026-09-16", "2026-10-07", "2026-10-22" 절과 "잔여 고려 사항" 참고)
 
 ---
 
@@ -17,19 +17,21 @@ MovieFinder는 TMDB API(`api.themoviedb.org`) 및 이미지 서버(`image.tmdb.o
 |---|---|---|
 | HTTPS 강제 적용 | `network_security_config.xml` `cleartextTrafficPermitted="false"` | ✅ |
 | OkHttp Certificate Pinning (API) | `NetworkModule.kt` — leaf + intermediate SHA-256 | ✅ |
-| OkHttp Certificate Pinning (이미지) | `NetworkModule.kt` `@ImageOkHttpClient` — leaf + intermediate | ✅ |
+| OkHttp Certificate Pinning (이미지) | `NetworkModule.kt` `@ImageOkHttpClient` — 루트 2개 + 중간 CA 3개, 리프 핀 없음 (2026-10-22 재구성) | ✅ |
 | Widget Certificate Pinning | `PopularMoviesRemoteViewsFactory.kt` singleton OkHttpClient | ✅ |
-| 디버그 빌드 핀 비활성화 | `if (!BuildConfig.DEBUG) certificatePinner(...)` | ✅ |
+| 디버그 빌드 앱 층 핀 비활성화 | `if (!BuildConfig.DEBUG) certificatePinner(...)` — OkHttp 층만 해당. OS 층 `pin-set`은 디버그에도 적용(2026-10-22 절) | ✅ |
 | HTTP 로깅 디버그 전용 | `src/debug/` vs `src/release/` 소스셋 분리 (`OkHttpDebugPlugin.kt`) | ✅ |
 | API 키 URL 직접 포함 방지 | OkHttp Interceptor로 query param 주입 | ✅ |
 | 429 Rate-Limit 재시도 | `Retry-After` 헤더 존중, 최대 5초 대기 후 1회 재시도 | ✅ |
 | 지수 백오프 | `RemoteMediator` API 호출에 `withExponentialBackoff()` 적용 | ✅ |
 | 디버그 로그 쿼리 비밀값 마스킹 | `SecretQueryParams` + `addDebugLogging()`의 `redactQueryParams` + `DebugEventListener` (2026-10-07, 아래 절) | ✅ |
-| 인증서 핀 만료 모니터링 | `cert-pin-check.yml` CI 워크플로우 (매주 월요일 cron) — 2026-10-07부터 "서버 체인의 인증서 중 하나라도 코드 핀과 일치하면 정상" 기준(OkHttp `CertificatePinner`와 같음), 같은 제목의 열린 이슈가 있으면 새로 만들지 않음 | ✅ |
+| 인증서 핀 만료 모니터링 | `cert-pin-check.yml` CI 워크플로우 (매주 월요일 cron) — 2026-10-07부터 "서버 체인의 인증서 중 하나라도 코드 핀과 일치하면 정상" 기준(OkHttp `CertificatePinner`와 같음), 2026-10-22부터 `image.tmdb.org`는 OS 층 XML과 앱 층 코드의 핀 집합이 같아야 정상, 같은 제목의 열린 이슈가 있으면 새로 만들지 않음 | ✅ |
 
 ---
 
 ## 이번 세션 개선 사항
+
+> 아래 1~3은 최초 작성 당시의 기록이다. 1의 XML 예시는 현재 파일과 다르다: `image.tmdb.org`는 별도 `<domain-config>`이고 핀 구성도 바뀌었다(2026-08-10, 2026-10-22 절). `debug-overrides`의 `overridePins`는 user CA로 검증되는 체인에만 핀을 면제한다(2026-08-10 절).
 
 ### 1. NSC OS 레벨 Certificate Pinning 추가
 
@@ -98,9 +100,9 @@ MovieFinder는 TMDB API(`api.themoviedb.org`) 및 이미지 서버(`image.tmdb.o
 [ Android OS / TLS Layer ]
   └─ network_security_config.xml
        ├─ cleartextTrafficPermitted="false"  → HTTP 전면 차단
-       └─ pin-set (themoviedb.org, tmdb.org) → OS 레벨 MITM 차단
+       └─ pin-set 2개 (themoviedb.org·tmdb.org / image.tmdb.org) → OS 레벨 MITM 차단 (디버그 포함, 만료 2027-06-30)
 
-[ Application Layer / OkHttp ]
+[ Application Layer / OkHttp ]  ※ CertificatePinner는 release에서만 켜짐
   ├─ CertificatePinner (api.themoviedb.org)  → 앱 레벨 핀 검증
   ├─ CertificatePinner (image.tmdb.org)      → 이미지 서버 핀 검증
   ├─ CertificatePinner (widget singleton)    → 위젯 OkHttpClient 핀 검증
@@ -333,7 +335,7 @@ leaf만 피닝했다면 이번에도 091일차와 동일한 전면 이미지 로
 ### 다음 로테이션 일정
 | 일정 | 내용 |
 |---|---|
-| 2026-10-26 | 병합 후 첫 주간 `cert-pin-check`(통과 기대) |
+| 2026-10-26 | 병합 후 첫 주간 `cert-pin-check`(통과 기대) → 실행 로그에서 api·image·위젯 모두 일치. 2026-12-07 실행까지 주간 7회 모두 일치(2026-12-08 CI 로그 확인) |
 | 약 2026-12-13 | 현재 리프(만료 2027-01-12) 갱신 예상 — LE 권고(만료 30일 전) 기준 추정, CDN 구현은 불명. 갱신 후 첫 월요일 점검 확인 |
 | 2027-05-01 | `expiration` 갱신 착수 권장(제안) |
 | 2027-06-30 | NSC `expiration`(이후 OS 층은 핀 검사 꺼짐, 앱 층은 유지) |

@@ -6,11 +6,11 @@ TMDB (The Movie Database) API를 활용한 영화 검색, 상세 정보 조회, 
 ## 기술 스택
 
 ### 빌드 환경
-- **AGP**: 9.5.1 (Android Gradle Plugin, Kotlin 2.3.21 내장)
-- **Gradle**: 9.8.2
-- **compileSdk**: 37 (Android 17)
+- **AGP**: 9.5.3 (Android Gradle Plugin, Kotlin 2.3.21 내장)
+- **Gradle**: 9.9.2
+- **compileSdk**: `:app` 37.1 / `:baselineprofile` 37.0 (Android 17) — 아래 "buildSrc" 참고
 - **minSdk**: 24 / **targetSdk**: 36
-- **KSP**: 2.3.12 (Kotlin Symbol Processing)
+- **KSP**: 2.3.15 (Kotlin Symbol Processing)
 
 ### 핵심 라이브러리
 | 라이브러리 | 용도 |
@@ -32,6 +32,7 @@ TMDB (The Movie Database) API를 활용한 영화 검색, 상세 정보 조회, 
 ## 아키텍처
 
 ### Clean Architecture + MVVM
+Gradle 모듈: `:app`, `:baselineprofile`(Baseline Profile 생성), `:tools:codebase-rag` — 아래 구조도는 `:app` 소스다.
 ```
 app/src/main/java/com/choo/moviefinder/
 ├── core/                  # 공유 유틸리티
@@ -39,7 +40,6 @@ app/src/main/java/com/choo/moviefinder/
 │   ├── notification/      # ReleaseNotificationScheduler/Worker, WatchGoalNotificationHelper
 │   └── util/              # DateUtils, ImageUrlProvider, ErrorMessageProvider, NetworkMonitor, CoroutineExt,
 │                          # ExponentialBackoff, RateLimiter, DebugHealthCheck/DebugEventListener/FileLoggingTree/AnrWatchdog
-├── baselineprofile/       # Baseline Profile 생성 모듈
 ├── data/                  # 데이터 레이어
 │   ├── local/
 │   │   ├── MovieDatabase.kt       # Room DB (version 25)
@@ -101,6 +101,8 @@ API/DB → Repository → UseCase → ViewModel → Fragment (XML UI, 일부 Com
 `local.properties`에 API 키 추가:
 ```properties
 TMDB_API_KEY=여기에_API_키_입력
+TMDB_READ_ACCESS_TOKEN=v4_토큰    # TMDB 계정 연동(v4)
+KOFB_API_KEY=KMRB_키             # KMRB 관람등급 (BuildConfig 이름은 KMRB_API_KEY)
 ```
 
 엔드포인트는 `data/remote/api/MovieApiService.kt`(`@GET`)에 정의돼 있다.
@@ -127,12 +129,14 @@ TMDB_API_KEY=여기에_API_키_입력
 ```
 주요 커버(테스트 파일 수): `*ViewModelTest` 9, `*Repository*Test` 21, `*UseCase*Test` 27, `*PagingSource*Test` 3, 유틸/워커 다수.
 
-### Espresso UI 테스트 (34개)
+### 계측 테스트 (androidTest, 41개)
 ```bash
 ./gradlew connectedDebugAndroidTest
 ```
 - `MainActivityTest` (5): 하단 네비게이션, 화면 이동 검증
+- `BackupRestoreGenreTest` (7): 백업 복원의 장르 행 생성·중복 건너뜀 (Room, UI 아님)
 - HiltTestRunner 설정, `@HiltAndroidTest` + `HiltAndroidRule`
+- **CI는 androidTest를 실행하지 않는다** — 해당 코드를 고치면 기기/에뮬레이터에서 직접 돌릴 것
 
 ### 테스트 패턴
 - MockK + Turbine + StandardTestDispatcher + `Dispatchers.setMain()`
@@ -162,6 +166,10 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 | `android-ci.yml` | push/PR → main | Detekt → Lint → Debug Build → Release Build(R8 검증) → Test → JaCoCo (최소 50%); APK 업로드는 main push 전용 |
 | `cert-pin-check.yml` | 매주 월요일 cron | 인증서 핀 검증, 불일치 시 Issue 생성 |
 | `pr-coverage.yml` | PR → main | JaCoCo 커버리지 PR 코멘트 자동 게시 |
+| `claude-pr-review.yml` | PR → main | diff를 모델에 보내 리뷰 코멘트 게시 (text 블록만, 빈 응답은 경고만) |
+
+- **`claude-pr-review.yml`은 `.kt`·`.xml` diff만 모델에 보낸다** — `.kts` 변경이 안 보여 "상수 미사용" 같은 오탐이 난다(PR #221). 지적을 받으면 사용처를 직접 확인할 것
+- **Dependabot 자동 병합 커밋 자체에는 Android CI가 돌지 않았다**(#217·#218 0건, 원인은 `GITHUB_TOKEN` 병합으로 추정) — 합쳐진 상태는 다음 PR·push CI에서야 확인된다
 
 - Pre-commit Hook: Detekt + 컴파일 체크 (`.githooks/pre-commit`)
 - Pre-push Hook: 유닛 테스트 전체 + `:app:lintDebug` (`.githooks/pre-push`) — Lint가 CI에서만 돌면 push 후에야 실패가 드러나 push 전 검사로 이동(2026-09-29, NewApi로 main CI 연속 실패)
@@ -217,8 +225,8 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 - `kotlinOptions` 블록 사용 불가 (Kotlin이 AGP에 내장)
 - `android.disallowKotlinSourceSets=false` 필요 (KSP 호환)
 - `Theme.MaterialComponents.DayNight.NoActionBar` 사용
-- Hilt 2.59.2 이상 필요 (2.59.2 기준 Kotlin 2.4.0 미지원 — kotlin-metadata-jvm max 2.3.0; 현재 2.60.1은 2.3.21이고 2.4.x 지원 여부는 미시험)
-- **Dependabot 호환성**: Kotlin 2.4.x는 보류: 2.4.0은 Hilt 호환 이슈(위 참고), 2.4.10·2.4.20은 AGP/Lint의 `InferredThreadDetector` 초기화 오류로 lintAnalyzeDebug 계열 3개 태스크가 전부 실패(PR #92·#110·#115, AGP 9.4.1에서도 재현 2026-09-28). AGP는 현재 9.5.1이며 9.5.1에서의 재현 여부는 미확인 — lintAnalyzeDebug 재실행으로 재검증
+- Hilt 2.59.2 이상 필요 (2.59.2 기준 Kotlin 2.4.0 미지원 — kotlin-metadata-jvm max 2.3.0; 2.60.1은 Kotlin 2.4.21에서 컴파일·유닛 테스트 통과(#180 CI, 2026-10-26·11-30). 현재 2.61이 읽는 metadata 상한은 2.4.0이라 2.5.0은 실패, 2.61+2.4.x는 직접 빌드 안 함)
+- **Dependabot 호환성**: Kotlin 2.4.x는 보류(확인된 블로커는 lint): 2.4.0은 Hilt 2.59.2 당시 호환 이슈(위 참고), 2.4.10·2.4.20은 AGP/Lint의 `InferredThreadDetector` 초기화 오류로 lintAnalyzeDebug 계열 3개 태스크가 전부 실패(PR #92·#110·#115, AGP 9.4.1에서도 재현 2026-09-28). 2.4.21(2026-10-26 당시 #180)의 이 lint 실패는 `app/build.gradle.kts`의 `kotlin-stdlib` 강제 줄을 같이 올릴 때 났고, 강제를 2.3.21로 두면 통과했다(같은 날 로컬 A/B, 당시 AGP 기준; 메커니즘·기기 실행 미확인). 2.4.21의 lint 실패는 AGP 9.5.2 CI(11-30)에서도 났다. 지금 #180은 2.5.0이며 AGP 9.5.3 위의 12-07 CI에서 `hiltJavaCompileDebug`(Hilt 2.61이 읽는 metadata 상한 2.4.0)와 `lintAnalyzeDebug`(같은 `InferredThreadDetector`)가 실패했다. AGP 9.5.3 위의 2.4.x는 미확인 — lintAnalyzeDebug 재실행으로 재검증
 
 ### Navigation
 - `nav_graph.xml`에 destination + argument + deepLink 정의
@@ -311,12 +319,12 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 - **FavoriteSortOrder 문자열 매핑**: 도메인 모델 순수성 유지 — `FavoriteFragment.kt` 파일 레벨 private 확장함수 `labelRes()` / `subtitleRes()`로 `@StringRes` 변환 (Domain 레이어에 Android 의존성 미추가)
 - **PopularMoviesWidget**: OkHttp 싱글턴 + kotlinx.serialization 직접 호출, `response.use {}` 패턴 (RemoteViews 방식 — Glance 기반 `BoxOfficeWidget`은 위 "Compose 부분 도입 & Glance 위젯" 절 참고)
 - **WatchGoalNotificationHelper**: `Mutex.withLock()` 원자적 달성 체크, `lastGoalNotifiedMonth`로 월 1회 제한
-- **BackupRepository**: `UserDataBackup` @Serializable — favorites/watchlist/ratings/memos/tags/watchHistory 6종; `WatchHistoryDao.getAllHistoryOnce()` 백업용 일회성 쿼리; `restoreWatchHistory()`에서 `watchedAt.toYearMonth()` (kotlinx-datetime) 재계산
+- **BackupRepository**: `UserDataBackup` @Serializable — favorites/watchlist/ratings/memos/tags/watchHistory 6종; `WatchHistoryDao.getAllHistoryOnce()` 백업용 일회성 쿼리; `restoreWatchHistory()`에서 `watchedAt.toYearMonth()` (kotlinx-datetime) 재계산. 같은 시청 기록(movieId·watchedAt·title)은 건너뛰고, 새로 들어간 행에만 평소 저장 경로와 같은 규칙으로 장르 행을 만든다(`insertAll`이 -1이면 생략)
 - **디버그 도구**: DebugHealthCheck/FileLoggingTree/AnrWatchdog — `BuildConfig.DEBUG` 가드; `DebugEventListener`/`StrictModeInitializer` — `src/debug/java/` 소스셋 분리(release 바이너리에 클래스 미포함, debug manifest에 meta-data 등록, lintVitalRelease 통과; `DebugEventListener`는 `src/release/`에 no-op 존재)
 - **R8 Full Mode**: `android.enableR8.fullMode=true` — serialization 클래스 ProGuard keep 필수
 - **Predictive Back**: `android:enableOnBackInvokedCallback="true"` (Android 14+)
 - **Edge-to-Edge**: `enableEdgeToEdge()` (Android 15 필수)
-- **buildSrc**: `AndroidConfig` 객체로 compileSdk/minSdk/targetSdk/VERSION 공유
+- **buildSrc**: `AndroidConfig` 객체로 compileSdk/minSdk/targetSdk/VERSION 공유. `:app`만 `compileSdk { version = release(COMPILE_SDK) { minorApiLevel = COMPILE_SDK_MINOR } }`로 37.1 — Compose 1.13이 37.1 이상을 요구하므로 **`minorApiLevel`을 빼면 `checkDebugAarMetadata`에서 실패한다**. `:baselineprofile`은 37.0(이 모듈 빌드는 37.1 전환 때 미검증)
 - **Per-App Language**: `locales_config.xml` + `AppCompatDelegate.setApplicationLocales()`
   - **알려진 한계(API 24~32)**: `AppLocalesMetadataHolderService`(`autoStoreLocales`)를 의도적으로 추가하지 않음 →
     API 33 미만에서는 프로세스 종료 시 언어 선택이 유지되지 않을 수 있음(API 36 실기기로만 검증, 24~32 미검증).

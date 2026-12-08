@@ -147,11 +147,11 @@ ViewCompat.setAccessibilityLiveRegion(
 
 | 항목 | 값 |
 |------|-----|
-| 위치 | `item_movie_grid.xml:32`, `item_movie_list.xml:81` |
+| 위치 | `item_movie_grid.xml:32`, `item_movie_list.xml:81`, `item_box_office.xml:80` |
 | 크기 | `@dimen/rating_view_size` = **40dp × 40dp** |
 | WCAG 기준 | 48dp × 48dp (Android 접근성 가이드라인) |
 
-현재 두 아이템 모두 `importantForAccessibility="no"`로 설정되어 TalkBack 직접 포커스는 받지 않지만, 시각장애는 없으나 운동 장애가 있는 사용자(스위치 접근, 큰 손가락)에게 터치 어려움 가능. 카드 전체가 클릭 단위이므로 치명적이지는 않음.
+현재 세 아이템 모두(`item_box_office.xml`은 2026-07-24 `02c28c7`에서 추가, 2026-12-08 정적 확인으로 위치에 포함) `importantForAccessibility="no"`로 설정되어 TalkBack 직접 포커스는 받지 않지만, 시각장애는 없으나 운동 장애가 있는 사용자(스위치 접근, 큰 손가락)에게 터치 어려움 가능. 카드 전체가 클릭 단위이므로 치명적이지는 않음.
 
 **수정 방안:**
 ```xml
