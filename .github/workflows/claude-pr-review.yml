@@ -25,7 +25,7 @@ jobs:
       - name: Get changed files
         id: changed
         run: |
-          FILES=$(gh pr diff ${{ github.event.pull_request.number }} --name-only | grep -E '\.kt$|\.xml$' || true)
+          FILES=$(gh pr diff ${{ github.event.pull_request.number }} --name-only | grep -E '\.kt$|\.kts$|\.xml$' || true)
           if [ -z "$FILES" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "No Kotlin/XML files changed."
@@ -42,8 +42,8 @@ jobs:
         if: steps.changed.outputs.skip == 'false'
         run: |
           gh pr diff ${{ github.event.pull_request.number }} > full_diff.txt
-          # Filter diff to only include .kt/.xml files
-          awk '/^diff --git/{keep=0} /^diff --git a\/.*\.(kt|xml) b\//{keep=1} keep' full_diff.txt > pr_diff.txt
+          # Filter diff to only include .kt/.kts/.xml files
+          awk '/^diff --git/{keep=0} /^diff --git a\/.*\.(kt|kts|xml) b\//{keep=1} keep' full_diff.txt > pr_diff.txt
           # Truncate if too large (Claude API limit)
           if [ $(wc -c < pr_diff.txt) -gt 100000 ]; then
             head -c 100000 pr_diff.txt > pr_diff_truncated.txt
