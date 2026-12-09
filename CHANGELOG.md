@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-08
+## [Unreleased] — 2026-12-09
 
 ### 새 기능
 - KOFIC 박스오피스 일별/주간 TOP 10 연동 (TMDB 매칭, 홈 화면 표시)
@@ -46,13 +46,14 @@
 ### 개발/CI
 - `pre-push` 훅에 `:app:lintDebug` 추가 — Lint가 CI에서만 돌아 push 후에야 실패가 드러났음. 이 클론에서 훅이 한 번도 실행되지 않던 `core.hooksPath` 설정 오류도 확인·복구 (2026-09-29)
 - `cert-pin-check`: leaf 핀만 비교해 매주 오탐을 내던 판정을 "서버 체인의 인증서 중 하나라도 코드의 핀과 일치하면 정상"으로 변경하고, 같은 제목의 열린 이슈가 있으면 새로 만들지 않도록 수정 (2026-10-07)
-- `Claude Code Review` 워크플로우에서 Dependabot PR 제외 (`claude-pr-review.yml`이 이미 리뷰) (2026-09-29)
+- `Claude Code Review` 워크플로우에서 Dependabot PR 제외 (`claude-pr-review.yml`이 이미 리뷰한다고 적었으나, 2026-10-01 이후 Dependabot PR 24건 중 `.kt`·`.xml` 변경이 0건이라 그 리뷰 단계는 매번 skip됨 — 2026-12-08 확인) (2026-09-29)
 - Kotlin 컴파일러/Lint 경고 정리 — `kotlinx.datetime.Instant` → `kotlin.time.Instant` 등, 컴파일 경고 15 → 11개 (남은 11개는 `SecureTokenStore`의 `EncryptedSharedPreferences`/`MasterKey` deprecated로 의도적 유지) (2026-09-20)
 - 테스트 추가: 언어 선택 다이얼로그 Espresso 3개, 동적 색상 Espresso 2개(`MainActivityDynamicColorTest`), `MovieFinderTheme` 색상 분기 유닛 테스트, WorkManager `ExistingWorkPolicy` 회귀 테스트. 유닛 테스트 856 → 987개 (2026-09-16 → 2026-10-16)
 - `cert-pin-check`: `image.tmdb.org`는 체인 일치에 더해 `network_security_config.xml`(OS 층)과 `NetworkModule.kt`(앱 층)의 핀 집합이 같은지도 확인 (2026-10-22)
 - 백업 복원 계측 테스트 `BackupRestoreGenreTest` 7개 추가 — androidTest `@Test` 34 → 41개, CI는 androidTest를 실행하지 않음 (2026-11-26 ~ 11-27)
 - `Claude PR Code Review`: 응답의 text 블록만 골라 게시하고, 비어 있으면 `null` 코멘트를 올리는 대신 경고만 남김 (2026-12-04)
 - Compose BOM 2026.09.00 → 2026.12.00, `:app`의 `compileSdk` 37 → 37.1 (새 Compose 아티팩트 요구, `targetSdk` 36은 유지) (2026-12-07)
+- `Claude PR Code Review`: 변경 파일을 거르는 `grep`과 모델에 보내는 diff를 고르는 `awk`에 `.kts` 추가 — PR #221에서 `.kts`의 사용처가 모델에 안 보여 "상수 미사용" 오탐이 났음. `.toml`은 넣지 않음 (2026-12-08, #223)
 - 정기 의존성 업데이트: AGP 9.4.1 → 9.5.3, Gradle 9.8.1 → 9.9.2, KSP 2.3.12 → 2.3.15, Hilt 2.60.1 → 2.61, OkHttp 5.5.0 → 5.5.1, Paging 3.5.2 → 3.5.3, DataStore 1.2.1 → 1.3.0, android-youtube-player 13.0.0 → 13.1.0, MockK 1.14.11 → 1.14.12, `actions/setup-java` 6.0.1 → 6.3.0 (2026-10-19 ~ 12-07)
 
 ## [1.0.0] — 2026-06-29

@@ -200,7 +200,7 @@ KMRB에 일괄 조회 API가 없어 결과를 항목별로 조회해 걸러냅�
 | `android-ci.yml` | push / PR → main | Detekt → Lint → Build → Test → JaCoCo |
 | `cert-pin-check.yml` | 매주 월요일 | 인증서 핀 검증, 불일치 시 Issue 생성 |
 | `pr-coverage.yml` | PR → main | 커버리지 리포트 PR 코멘트 자동 게시 |
-| `claude-code-review.yml` / `claude-pr-review.yml` | PR open/synchronize | Claude 기반 자동 코드 리뷰 코멘트 |
+| `claude-code-review.yml` / `claude-pr-review.yml` | PR open/synchronize | Claude 기반 자동 코드 리뷰 코멘트(`claude-pr-review.yml`은 `.kt`·`.kts`·`.xml` 변경이 있을 때만) |
 | `claude.yml` | 이슈/PR 코멘트 | `@claude` 멘션 시 Claude Code 응답 |
 | `auto-merge.yml` | PR | 조건 충족 시 자동 병합 |
 | `release.yml` | `v*.*.*` 태그 push | 릴리즈 자동화 |
