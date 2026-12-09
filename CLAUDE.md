@@ -168,13 +168,13 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 | `pr-coverage.yml` | PR → main | JaCoCo 커버리지 PR 코멘트 자동 게시 |
 | `claude-pr-review.yml` | PR → main | diff를 모델에 보내 리뷰 코멘트 게시 (text 블록만, 빈 응답은 경고만) |
 
-- **`claude-pr-review.yml`은 `.kt`·`.xml` diff만 모델에 보낸다** — `.kts` 변경이 안 보여 "상수 미사용" 같은 오탐이 난다(PR #221). 지적을 받으면 사용처를 직접 확인할 것
+- **`claude-pr-review.yml`은 `.kt`·`.kts`·`.xml` diff만 모델에 보낸다** — `.toml`(버전 카탈로그)은 안 보여 카탈로그 값에 기댄 지적은 틀릴 수 있다. `.kts`는 PR #221의 "상수 미사용" 오탐(사용처가 `.kts`) 뒤 #223에서 추가했고, `awk`·모델 응답까지의 실제 동작은 모델 호출이 도는 다음 `.kts` 변경 PR에서 처음 확인된다(Dependabot PR은 키가 없으면 그 호출이 skip될 수 있다). 지적을 받으면 사용처를 직접 확인할 것
 - **Dependabot 자동 병합 커밋 자체에는 Android CI가 돌지 않았다**(#217·#218 0건, 원인은 `GITHUB_TOKEN` 병합으로 추정) — 합쳐진 상태는 다음 PR·push CI에서야 확인된다
 
 - Pre-commit Hook: Detekt + 컴파일 체크 (`.githooks/pre-commit`)
 - Pre-push Hook: 유닛 테스트 전체 + `:app:lintDebug` (`.githooks/pre-push`) — Lint가 CI에서만 돌면 push 후에야 실패가 드러나 push 전 검사로 이동(2026-09-29, NewApi로 main CI 연속 실패)
 - Hooks 활성화: `git config core.hooksPath .githooks` — **클론마다 필요하고 조용히 풀릴 수 있다**(2026-09-29에 `.git/hooks`로 잡혀 훅이 전혀 안 돌던 것을 발견). 훅이 돈다고 가정하지 말고 `git config core.hooksPath`로 확인할 것
-- `Claude Code Review`(claude-code-review.yml)는 Dependabot PR 제외 — `allowed_bots` 미설정이라 봇이 시작한 워크플로우가 항상 실패했고, Dependabot PR은 `claude-pr-review.yml`이 이미 리뷰함
+- `Claude Code Review`(claude-code-review.yml)는 Dependabot PR 제외 — `allowed_bots` 미설정이라 봇이 시작한 워크플로우가 항상 실패했고, Dependabot PR은 `claude-pr-review.yml`도 보지만 2026-10-01 이후 24건 중 `.kt`·`.xml` 변경이 0건이라 리뷰 단계는 매번 skip됐다(2026-12-08 확인)
 - GitHub Secrets: `TMDB_API_KEY` 필요 — `KOFIC_API_KEY`는 CI에 미주입(로컬 전용); 없어도 빌드/유닛 테스트는
   통과하지만 실기기 박스오피스 API는 인증 오류 (`ONBOARDING.md` 참고)
 - Dependabot: 라이브러리 자동 버전 업데이트
