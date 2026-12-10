@@ -218,7 +218,7 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
     violationRules {
         rule {
             limit {
-                minimum = "0.50".toBigDecimal()
+                minimum = AndroidConfig.MIN_COVERAGE.toBigDecimal()
             }
         }
     }
