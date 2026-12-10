@@ -226,7 +226,9 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
 
 // Hilt의 kotlin-metadata-jvm이 Kotlin 메타데이터 2.3.0까지만 지원하므로,
 // AGP 9.x가 강제하는 kotlin-stdlib:2.4.0 승격을 차단한다. (AGP 9.3.1에서도 여전히 발생 확인됨)
+// detekt 2.0.0-alpha.7은 Kotlin 2.4 stdlib가 필요해(ArraysKt.isSorted) detekt 쪽 두 설정은 강제에서 뺀다.
 configurations.all {
+    if (name == "detekt" || name == "detektPlugins") return@all
     resolutionStrategy.force("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
 }
 
