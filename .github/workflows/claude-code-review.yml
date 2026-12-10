@@ -14,7 +14,7 @@ jobs:
   claude-review:
     # Dependabot PR은 제외한다. claude-code-action은 봇이 시작한 워크플로우를 기본 거부해
     # ("Workflow initiated by non-human actor: dependabot") Dependabot PR마다 10/10 실패했다.
-    # Dependabot PR은 claude-pr-review.yml(Claude PR Code Review)이 이미 리뷰하므로 중복이기도 하다.
+    # claude-pr-review.yml은 Dependabot PR도 .kt/.kts/.xml 변경과 키가 있을 때만 리뷰하며(없으면 리뷰 없음), 그때는 중복이기도 하다.
     # allowed_bots로 허용하면 같은 PR을 두 번 리뷰해 토큰만 이중으로 쓴다.
     if: github.actor != 'dependabot[bot]'
 
