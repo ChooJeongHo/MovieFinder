@@ -168,7 +168,7 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 | `pr-coverage.yml` | PR → main | JaCoCo 커버리지 PR 코멘트 자동 게시 |
 | `claude-pr-review.yml` | PR → main | diff를 모델에 보내 리뷰 코멘트 게시 (text 블록만, 빈 응답은 경고만) |
 
-- **`claude-pr-review.yml`은 `.kt`·`.kts`·`.xml` diff만 모델에 보낸다** — `.toml`(버전 카탈로그)은 안 보여 카탈로그 값에 기댄 지적은 틀릴 수 있다. `.kts`는 PR #221의 "상수 미사용" 오탐(사용처가 `.kts`) 뒤 #223에서 추가했고, `awk`·모델 응답까지의 실제 동작은 모델 호출이 도는 다음 `.kts` 변경 PR에서 처음 확인된다(Dependabot PR은 키가 없으면 그 호출이 skip될 수 있다). 지적을 받으면 사용처를 직접 확인할 것
+- **`claude-pr-review.yml`은 `.kt`·`.kts`·`.xml` diff만 모델에 보낸다** — `.toml`(버전 카탈로그)은 안 보여 카탈로그 값에 기댄 지적은 틀릴 수 있다. `.kts`는 PR #221의 "상수 미사용" 오탐(사용처가 `.kts`) 뒤 #223에서 추가했고, `awk`·모델 응답까지 도는 것은 #225와 시험 PR #226(2026-12-10)에서 확인했다(Dependabot PR은 키가 없으면 그 호출이 skip될 수 있다). 지적을 받으면 사용처를 직접 확인할 것
 - **Dependabot 자동 병합 커밋 자체에는 Android CI가 돌지 않았다**(#217·#218 0건, 원인은 `GITHUB_TOKEN` 병합으로 추정) — 합쳐진 상태는 다음 PR·push CI에서야 확인된다
 
 - Pre-commit Hook: Detekt + 컴파일 체크 (`.githooks/pre-commit`)
