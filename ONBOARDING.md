@@ -23,7 +23,7 @@
 |------|------|------|
 | **Android Studio** | Meerkat 이상 권장 | |
 | **JDK** | **21** (필수) | AGP 9.x는 JDK 17로는 빌드 안 됨 |
-| **Gradle** | 9.9.2 | Wrapper로 자동 설치됨 |
+| **Gradle** | 9.9.4 | Wrapper로 자동 설치됨 |
 | **AGP** | 9.5.3 | Kotlin 2.3.21 내장 |
 
 > Android Studio → Settings → Build → Gradle JDK 를 **JDK 21**로 설정하세요.
@@ -590,4 +590,4 @@ override suspend fun load(...): MediatorResult {
 
 ---
 
-*최종 업데이트: 2026-12-08 | 프로젝트 기준 버전: Room DB v25, AGP 9.5.3, Gradle 9.9.2*
+*최종 업데이트: 2026-12-08 | 프로젝트 기준 버전: Room DB v25, AGP 9.5.3, Gradle 9.9.4*

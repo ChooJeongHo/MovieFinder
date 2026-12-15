@@ -7,7 +7,7 @@ TMDB (The Movie Database) API를 활용한 영화 검색, 상세 정보 조회, 
 
 ### 빌드 환경
 - **AGP**: 9.5.3 (Android Gradle Plugin, Kotlin 2.3.21 내장)
-- **Gradle**: 9.9.2
+- **Gradle**: 9.9.4
 - **compileSdk**: `:app` 37.1 / `:baselineprofile` 37.0 (Android 17) — 아래 "buildSrc" 참고
 - **minSdk**: 24 / **targetSdk**: 36
 - **KSP**: 2.3.15 (Kotlin Symbol Processing)

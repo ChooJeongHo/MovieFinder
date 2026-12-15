@@ -41,7 +41,7 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Category | Stack |
 |----------|-------|
 | Language | Kotlin 2.3.21 |
-| Build | AGP 9.5.3, Gradle 9.9.2, KSP 2.3.15 |
+| Build | AGP 9.5.3, Gradle 9.9.4, KSP 2.3.15 |
 | UI | XML Layouts + ViewBinding (대부분 화면), Jetpack Compose(검색 결과 화면 일부 + 온보딩 화면), Jetpack Glance(박스오피스 위젯), Material Components 1.14.0 |
 | Architecture | Clean Architecture, MVVM |
 | DI | Hilt 2.61 |
@@ -49,13 +49,13 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Database | Room 2.8.5, Typed DataStore 1.3.0 |
 | Async | Coroutines, Flow, StateFlow, Channel |
 | Paging | Paging 3.5.3, RemoteMediator |
-| Image | Coil 3.6.3 |
+| Image | Coil 3.7.0 |
 | Navigation | Navigation Component 2.10.2, Safe Args |
 | Security | Certificate Pinning (OkHttp), EncryptedSharedPreferences |
 | Background | WorkManager 2.12.0 |
-| Test | JUnit 4, MockK 1.14.12, Turbine 1.2.1 (987개 유닛 + 41개 계측 테스트) |
+| Test | JUnit 4, MockK 1.14.13, Turbine 1.2.1 (987개 유닛 + 41개 계측 테스트) |
 | CI/CD | GitHub Actions (Build / Test / Coverage / Cert Pinning / Claude 자동 리뷰 / Auto-merge) |
-| Static Analysis | Detekt 2.0.0-alpha.6 + KtLint |
+| Static Analysis | Detekt 2.0.0-alpha.7 + KtLint |
 
 ---
 
