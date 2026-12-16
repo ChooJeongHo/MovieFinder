@@ -21,8 +21,8 @@
 
 | 도구 | 버전 | 비고 |
 |------|------|------|
-| **Android Studio** | Meerkat 이상 권장 | |
-| **JDK** | **21** (필수) | AGP 9.x는 JDK 17로는 빌드 안 됨 |
+| **Android Studio** | Rabbit 2 (2026.2.2) 이상 권장 | AGP 9.5.x를 지원하는 최소 버전 |
+| **JDK** | **21** (필수) | 프로젝트 데몬 JVM 기준이 21(gradle-daemon-jvm.properties). AGP 9.5 자체의 최소는 17 |
 | **Gradle** | 9.9.4 | Wrapper로 자동 설치됨 |
 | **AGP** | 9.5.3 | Kotlin 2.3.21 내장 |
 
