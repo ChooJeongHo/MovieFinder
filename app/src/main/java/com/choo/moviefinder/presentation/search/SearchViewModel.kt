@@ -127,12 +127,13 @@ class SearchViewModel @Inject constructor(
     // 명시적 검색 액션: 즉시 실행 (merge)
     // 두 경로가 같은 조건을 연달아 내보내면(칩 클릭, 300ms 안의 엔터, 자동 검색 뒤 엔터 등) 새 Pager가 두 번
     // 만들어져 목록 새로고침과 TMDB/KMRB 호출이 중복된다. distinctUntilChanged는 가지마다 따로 두면 가지 사이의
-    // 중복을 못 막으므로 합류 지점(merge 뒤)에 한 번만 둔다. 검색어는 두 경로 모두 trim해서 비교한다
-    // ("batman "과 "batman"은 같은 검색). 대가: 이미 같은 조건으로 검색한 뒤의 엔터는 재검색하지 않는다.
+    // 중복을 못 막으므로 합류 지점(merge 뒤)에 한 번만 둔다. 검색어는 두 경로 모두 normalizeSearchQuery로
+    // 정규화(앞뒤 공백 제거 + 연속 공백 한 칸)해서 비교한다("batman "과 "batman", "a  b"와 "a b"는 같은 검색).
+    // 대가: 이미 같은 조건으로 검색한 뒤의 엔터는 재검색하지 않는다.
     @OptIn(FlowPreview::class)
     private val searchParams: Flow<SearchParams> = merge(
         combine(_searchQuery, _selectedYear, _selectedGenres, _sortBy) { query, year, genres, sort ->
-            SearchParams(query.trim(), year, genres, sort)
+            SearchParams(normalizeSearchQuery(query), year, genres, sort)
         }.debounce(SEARCH_DEBOUNCE_MS),
         _immediateSearch
     ).distinctUntilChanged()
@@ -176,18 +177,18 @@ class SearchViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .flatMapLatest { query ->
                     flow {
-                        val trimmed = query.trim()
-                        if (trimmed.isBlank()) {
+                        val normalized = normalizeSearchQuery(query)
+                        if (normalized.isBlank()) {
                             emit(Result.success<List<PersonSearchItem>>(emptyList()))
                             return@flow
                         }
                         emit(Result.success(null)) // loading sentinel
                         try {
-                            emit(Result.success(searchPersonUseCase(trimmed)))
+                            emit(Result.success(searchPersonUseCase(normalized)))
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Timber.w(e, "배우 검색 실패, 검색어: $trimmed")
+                            Timber.w(e, "배우 검색 실패, 검색어: $normalized")
                             emit(Result.failure(e))
                         }
                     }
@@ -257,13 +258,13 @@ class SearchViewModel @Inject constructor(
     }
 
     fun onSearch(query: String) {
-        val trimmed = query.trim()
-        if (trimmed.isBlank()) return
+        val normalized = normalizeSearchQuery(query)
+        if (normalized.isBlank()) return
         viewModelScope.launch {
-            saveSearchQueryUseCase(trimmed)
+            saveSearchQueryUseCase(normalized)
         }
         _immediateSearch.tryEmit(
-            SearchParams(trimmed, _selectedYear.value, _selectedGenres.value, _sortBy.value)
+            SearchParams(normalized, _selectedYear.value, _selectedGenres.value, _sortBy.value)
         )
     }
 
@@ -345,3 +346,10 @@ class SearchViewModel @Inject constructor(
         private const val WATCH_HISTORY_SUGGESTION_LIMIT = 3
     }
 }
+
+// 검색어 정규화: 앞뒤 공백을 지우고 연속 공백을 한 칸으로 합친다. 검색 기록에 저장되는 값과 TMDB로 나가는 값이
+// 갈라지지 않도록(#68) 모든 검색 진입점이 이 함수를 거친다. SearchHistoryRepositoryImpl의 정규화와 같은 규칙이라
+// 이미 정규화된 값은 저장소를 지나도 바뀌지 않는다(멱등).
+private val WHITESPACE_RUN = Regex("\\s+")
+
+private fun normalizeSearchQuery(raw: String): String = raw.trim().replace(WHITESPACE_RUN, " ")

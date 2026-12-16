@@ -568,6 +568,69 @@ class SearchViewModelTest : CoroutineTestBase() {
         coVerify(exactly = 1) { searchMoviesUseCase("batman", null) }
     }
 
+    // #68: 검색 기록에 저장되는 검색어와 API로 나가는 검색어가 갈라지지 않아야 한다.
+    // 내부 연속 공백은 SearchHistoryRepositoryImpl만 합쳐 왔고 ViewModel은 trim()만 해서 "hello  world"가
+    // 기록에는 "hello world", TMDB에는 "hello  world"로 갔다. 이제 ViewModel 진입점에서 한 번만 합친다.
+    @Test
+    fun `onSearch with internal whitespace saves and searches the same collapsed query`() = runTest {
+        stubSearchAndDiscover()
+        val viewModel = createViewModel()
+
+        collectingSearchResults(viewModel) {
+            viewModel.onSearchQueryChange("hello  world")
+            viewModel.onSearch("hello  world")
+            advanceUntilIdle()
+        }
+
+        coVerify(exactly = 1) { saveSearchQueryUseCase("hello world") }
+        coVerify(exactly = 1) { searchMoviesUseCase("hello world", null) }
+        coVerify(exactly = 0) { searchMoviesUseCase("hello  world", any()) }
+    }
+
+    @Test
+    fun `typed query with tabs and repeated spaces is searched with the collapsed query`() = runTest {
+        stubSearchAndDiscover()
+        val viewModel = createViewModel()
+
+        collectingSearchResults(viewModel) {
+            viewModel.onSearchQueryChange("  hello \t  world  ")
+            advanceTimeBy(1_000)
+            advanceUntilIdle()
+        }
+
+        coVerify(exactly = 1) { searchMoviesUseCase(any(), any()) }
+        coVerify(exactly = 1) { searchMoviesUseCase("hello world", null) }
+    }
+
+    @Test
+    fun `typed double space and submitted single space are the same search`() = runTest {
+        stubSearchAndDiscover()
+        val viewModel = createViewModel()
+
+        collectingSearchResults(viewModel) {
+            viewModel.onSearchQueryChange("hello  world")
+            advanceTimeBy(1_000) // 자동 검색이 이미 발화
+            viewModel.onSearch("hello world")
+            advanceUntilIdle()
+        }
+
+        coVerify(exactly = 1) { searchMoviesUseCase(any(), any()) }
+        coVerify(exactly = 1) { searchMoviesUseCase("hello world", null) }
+    }
+
+    @Test
+    fun `person search with internal whitespace uses the collapsed query`() = runTest {
+        coEvery { searchPersonUseCase(any()) } returns emptyList()
+        val viewModel = createViewModel()
+
+        viewModel.toggleSearchMode()
+        viewModel.onPersonSearch("tom   hanks")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { searchPersonUseCase("tom hanks") }
+        coVerify(exactly = 0) { searchPersonUseCase("tom   hanks") }
+    }
+
     @Test
     fun `genre dialog confirm with blank query discovers once`() = runTest {
         stubSearchAndDiscover()
