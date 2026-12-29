@@ -229,7 +229,7 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
 // detekt 2.0.0-alpha.7은 Kotlin 2.4 stdlib가 필요해(ArraysKt.isSorted) detekt 쪽 두 설정은 강제에서 뺀다.
 configurations.all {
     if (name == "detekt" || name == "detektPlugins") return@all
-    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
+    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
 }
 
 dependencies {
