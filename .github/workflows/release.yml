@@ -29,7 +29,7 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       # ── 서명 키스토어 복원 ──────────────────────────────────────────────────
       # GitHub Secret에 키스토어를 base64로 저장:
@@ -95,7 +95,7 @@ jobs:
 
       # ── 아티팩트 저장 (7일 보관) ──────────────────────────────────────────
       - name: Upload AAB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-aab-${{ github.ref_name }}
           path: app/build/outputs/bundle/release/MovieFinder-${{ github.ref_name }}.aab
