@@ -10,7 +10,7 @@ TMDB (The Movie Database) API를 활용한 영화 검색, 상세 정보 조회, 
 - **Gradle**: 9.9.4
 - **compileSdk**: `:app` 37.1 / `:baselineprofile` 37.0 (Android 17) — 아래 "buildSrc" 참고
 - **minSdk**: 24 / **targetSdk**: 36
-- **KSP**: 2.3.15 (Kotlin Symbol Processing)
+- **KSP**: 2.3.16 (Kotlin Symbol Processing)
 
 ### 핵심 라이브러리
 | 라이브러리 | 용도 |
@@ -25,7 +25,7 @@ TMDB (The Movie Database) API를 활용한 영화 검색, 상세 정보 조회, 
 | WorkManager | 개봉일 알림 스케줄링 |
 | android-youtube-player | YouTube 예고편 외부 연결 (임베드 제한으로 인해 앱 외부 실행) |
 | Jetpack Compose (부분 도입) | 검색 결과·온보딩 두 곳뿐, 나머지는 XML/ViewBinding — 아래 "Compose 부분 도입 & Glance 위젯" 참고 |
-| Jetpack Glance | `BoxOfficeWidget`(2x2) — `PopularMoviesWidget`(RemoteViews)과 위젯 2종이 서로 다른 기술로 공존 |
+| Jetpack Glance | `BoxOfficeWidget`(2x2)만 Glance — 나머지 위젯 3종(인기·즐겨찾기·시청 목표)은 RemoteViews(`AppWidgetProvider`) |
 
 개발·테스트 도구(Detekt, JaCoCo, LeakCanary, MockK, Turbine, Espresso 등)는 `app/build.gradle.kts`·`gradle/libs.versions.toml`을 본다.
 
@@ -46,7 +46,9 @@ app/src/main/java/com/choo/moviefinder/
 │   │   ├── dao/                   # DAO 14개 (FavoriteMovieDao, WatchlistDao, WatchHistoryDao: abstract class)
 │   │   └── entity/                # Room Entity 15개
 │   ├── paging/
+│   │   ├── BaseMoviePagingSource.kt
 │   │   ├── MoviePagingSource.kt
+│   │   ├── UpcomingPagingSource.kt
 │   │   ├── DiscoverPagingSource.kt
 │   │   ├── TrendingPagingSource.kt
 │   │   └── MovieRemoteMediator.kt
@@ -64,6 +66,8 @@ app/src/main/java/com/choo/moviefinder/
 │   └── usecase/           # UseCase 파일 78개
 ├── presentation/          # 프레젠테이션 레이어
 │   ├── adapter/           # RecyclerView 어댑터 10개 + MovieGridViewHolder + MovieListViewHolder
+│   ├── collection/        # CollectionFragment, CollectionViewModel
+│   ├── reminder/          # ReminderHistoryFragment, ReminderHistoryViewModel, ReminderAdapter
 │   ├── common/            # CircularRatingView, PieChartView, BarChartView, HistogramView, CalendarHeatmapView
 │   ├── detail/            # DetailFragment, DetailViewModel, MemoDelegate, UserRatingDelegate
 │   ├── favorite/          # FavoriteFragment, FavoriteViewModel (탭, 정렬, 태그 필터)
@@ -73,7 +77,7 @@ app/src/main/java/com/choo/moviefinder/
 │   ├── search/            # SearchFragment(XML+ComposeView 2곳), SearchViewModel (필터, SavedStateHandle), SearchComposables.kt, SearchResultsPane.kt (결과 영역 판정), RecentSearchesPane.kt (최근 검색어 영역 판정)
 │   ├── settings/          # SettingsFragment, SettingsViewModel (테마/캐시/목표/백업/TMDB 계정 연동)
 │   ├── stats/             # StatsFragment, StatsViewModel (통계 카드 9개)
-│   └── widget/            # PopularMoviesWidget(RemoteViewsService/Factory) + BoxOfficeWidget(Glance, 2x2) — 위젯 2종이 서로 다른 기술 스택
+│   └── widget/            # 위젯 4종: PopularMovies(RemoteViewsService/Factory)·FavoriteMovies·WatchGoal(RemoteViews) + BoxOffice(Glance, 2x2)
 ├── MainActivity.kt        # NavHostFragment + 딥링크 처리 + 네트워크 Snackbar
 └── MovieFinderApp.kt      # @HiltAndroidApp, Coil 캐시(핀 적용 @ImageOkHttpClient 주입), NotificationChannel 3개
 ```
@@ -123,7 +127,7 @@ KOFB_API_KEY=KMRB_키             # KMRB 관람등급 (BuildConfig 이름은 KMR
 
 ## 테스트
 
-### 유닛 테스트 (987개)
+### 유닛 테스트 (991개)
 ```bash
 ./gradlew testDebugUnitTest
 ```
@@ -226,7 +230,7 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 - `android.disallowKotlinSourceSets=false` 필요 (KSP 호환)
 - `Theme.MaterialComponents.DayNight.NoActionBar` 사용
 - Hilt 2.59.2 이상 필요 (2.59.2 기준 Kotlin 2.4.0 미지원 — kotlin-metadata-jvm max 2.3.0; 2.60.1은 Kotlin 2.4.21에서 컴파일·유닛 테스트 통과(#180 CI, 2026-10-26·11-30). 현재 2.61이 읽는 metadata 상한은 2.4.0이라 2.5.0은 실패, 2.61+2.4.x는 직접 빌드 안 함)
-- **Dependabot 호환성**: Kotlin 2.4.x는 보류(확인된 블로커는 lint): 2.4.0은 Hilt 2.59.2 당시 호환 이슈(위 참고), 2.4.10·2.4.20은 AGP/Lint의 `InferredThreadDetector` 초기화 오류로 lintAnalyzeDebug 계열 3개 태스크가 전부 실패(PR #92·#110·#115, AGP 9.4.1에서도 재현 2026-09-28). 2.4.21(2026-10-26 당시 #180)의 이 lint 실패는 `app/build.gradle.kts`의 `kotlin-stdlib` 강제 줄을 같이 올릴 때 났고, 강제를 2.3.21로 두면 통과했다(같은 날 로컬 A/B, 당시 AGP 기준; 메커니즘·기기 실행 미확인). 2.4.21의 lint 실패는 AGP 9.5.2 CI(11-30)에서도 났다. 지금 #180은 2.5.0이며 AGP 9.5.3 위의 12-07 CI에서 `hiltJavaCompileDebug`(Hilt 2.61이 읽는 metadata 상한 2.4.0)와 `lintAnalyzeDebug`(같은 `InferredThreadDetector`)가 실패했다. AGP 9.5.3 위의 2.4.x는 미확인 — lintAnalyzeDebug 재실행으로 재검증
+- **Dependabot 호환성**: Kotlin 2.4.x는 보류(확인된 블로커는 lint): 2.4.0은 Hilt 2.59.2 당시 호환 이슈(위 참고), 2.4.10·2.4.20은 AGP/Lint의 `InferredThreadDetector` 초기화 오류로 lintAnalyzeDebug 계열 3개 태스크가 전부 실패(PR #92·#110·#115, AGP 9.4.1에서도 재현 2026-09-28). 2.4.21(2026-10-26 당시 #180)의 이 lint 실패는 `app/build.gradle.kts`의 `kotlin-stdlib` 강제 줄을 같이 올릴 때 났고, 강제를 2.3.21로 두면 통과했다(같은 날 로컬 A/B, 당시 AGP 기준; 메커니즘·기기 실행 미확인). 2.4.21의 lint 실패는 AGP 9.5.2 CI(11-30)에서도 났다. #180은 2026-12-28 병합 없이 닫히고 #247(2.5.0)이 열렸다. 2.5.0은 AGP 9.5.3 위의 #180(12-07 CI)과 #247(12-28 CI)에서 `hiltJavaCompileDebug`(Hilt 2.61이 읽는 metadata 상한 2.4.0)와 `lintAnalyzeDebug`(같은 `InferredThreadDetector`)가 실패했다. AGP 9.5.3 위의 2.4.x는 미확인 — lintAnalyzeDebug 재실행으로 재검증
 
 ### Navigation
 - `nav_graph.xml`에 destination + argument + deepLink 정의
@@ -235,7 +239,7 @@ adb shell am start -a android.intent.action.VIEW -d "moviefinder://stats"
 - `NavigationUI.setupWithNavController()` + Detail에서 BottomNav 자동 숨김
 - Detail self-navigation: `launchSingleTop="true"` (백스택 중복 방지)
 - 딥링크: `moviefinder://movie/{id}`, `moviefinder://person/{id}`, `moviefinder://stats`
-- **Predictive Back Gesture**: `enableOnBackInvokedCallback="true"` + targetSdk 36 + Fragment 1.9.1/Navigation 2.10.2로 플러밍은 갖춰져 있음. 앱 종료는 OS 레벨이라 스크러빙이 자동이지만, **인앱 Fragment 전환은 `nav_graph.xml` 액션의 애니메이션 리소스가 `res/animator/`(seek 가능)여야만 스와이프 진행률에 맞춰 미리보기가 나온다** — `res/anim/`(레거시 View Animation)은 손을 뗄 때까지 변화 없다가 순간이동처럼 보임(2026-09-01 실기기 SM-S926N). `slide_in_right`/`slide_out_right`/`fade_in`/`fade_out` 4개를 `res/animator/`로 전환 완료(translationX는 `@dimen/nav_transition_slide_distance` 480dp 고정). **DetailFragment 공유 요소 전환(플랫폼 `android.transition.TransitionSet`)은 레거시라 미리보기 안 됨** — androidx.transition 마이그레이션은 500ms `postponeEnterTransition` + Coil 리스너 흐름을 건드려 보류.
+- **Predictive Back Gesture**: `enableOnBackInvokedCallback="true"` + targetSdk 36 + Fragment 1.9.2/Navigation 2.10.2로 플러밍은 갖춰져 있음. 앱 종료는 OS 레벨이라 스크러빙이 자동이지만, **인앱 Fragment 전환은 `nav_graph.xml` 액션의 애니메이션 리소스가 `res/animator/`(seek 가능)여야만 스와이프 진행률에 맞춰 미리보기가 나온다** — `res/anim/`(레거시 View Animation)은 손을 뗄 때까지 변화 없다가 순간이동처럼 보임(2026-09-01 실기기 SM-S926N). `slide_in_right`/`slide_out_right`/`fade_in`/`fade_out` 4개를 `res/animator/`로 전환 완료(translationX는 `@dimen/nav_transition_slide_distance` 480dp 고정). **DetailFragment 공유 요소 전환(플랫폼 `android.transition.TransitionSet`)은 레거시라 미리보기 안 됨** — androidx.transition 마이그레이션은 500ms `postponeEnterTransition` + Coil 리스너 흐름을 건드려 보류.
 - MaterialAlertDialogBuilder 다이얼로그도 predictive back 스와이프로 닫히긴 하나 진행률 미리보기는
   없음(실기기 검증, 원인 미조사) — 다이얼로그 predictive back 애니메이션이 필요하면 별도 조사 필요.
 

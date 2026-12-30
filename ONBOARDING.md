@@ -85,7 +85,7 @@ git config core.hooksPath .githooks
 | `pre-commit` | `git commit` 직전 | Detekt 정적 분석 + Kotlin 컴파일 체크 |
 | `pre-push` | `git push` 직전 | 전체 유닛 테스트 + `:app:lintDebug` |
 
-> `pre-push`는 유닛 테스트 987개와 Lint를 실행합니다. 소스가 바뀌었거나 Gradle 캐시가 없으면 시간이 걸리는 것이 정상이고, 캐시가 맞으면 수 초 만에 끝납니다(2026-10-15 실측 9초).
+> `pre-push`는 유닛 테스트 991개와 Lint를 실행합니다. 소스가 바뀌었거나 Gradle 캐시가 없으면 시간이 걸리는 것이 정상이고, 캐시가 맞으면 수 초 만에 끝납니다(2026-10-15 실측 9초).
 > 훅이 실제로 도는지는 `git config core.hooksPath`가 `.githooks`인지로 확인하세요. 클론마다 설정이 필요하고 조용히 풀릴 수 있습니다.
 
 ---
