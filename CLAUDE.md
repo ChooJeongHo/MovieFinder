@@ -127,7 +127,7 @@ KOFB_API_KEY=KMRB_키             # KMRB 관람등급 (BuildConfig 이름은 KMR
 
 ## 테스트
 
-### 유닛 테스트 (991개)
+### 유닛 테스트 (996개)
 ```bash
 ./gradlew testDebugUnitTest
 ```
