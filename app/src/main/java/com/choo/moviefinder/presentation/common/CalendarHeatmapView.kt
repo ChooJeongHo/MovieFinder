@@ -123,11 +123,9 @@ class CalendarHeatmapView @JvmOverloads constructor(
         if (viewW == 0 || viewH == 0) return
         val w = (viewW - paddingLeft - paddingRight).toFloat()
         val h = (viewH - paddingTop - paddingBottom).toFloat()
-        cachedCellSize = minOf(
-            h / (DAYS_IN_WEEK + 1.5f),
-            w / ((cells.size / DAYS_IN_WEEK + 1).coerceAtLeast(1).toFloat() + 2f)
-        )
-        cachedGap = cachedCellSize * 0.2f
+        val weeks = (cells.size + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
+        cachedCellSize = heatmapCellSize(w, h, weeks)
+        cachedGap = cachedCellSize * HEATMAP_GAP_RATIO
         labelPaint.textSize = cachedCellSize * 0.9f
         dayLabelPaint.textSize = cachedCellSize * 0.75f
         cachedDayLabelWidth = dayLabelPaint.measureText("Sun") + cachedGap * 2
@@ -143,7 +141,7 @@ class CalendarHeatmapView @JvmOverloads constructor(
         val dayLabelWidth = cachedDayLabelWidth
 
         val gridLeft = paddingLeft + dayLabelWidth
-        val gridTop = paddingTop + cellSize * 1.5f // space for month labels
+        val gridTop = paddingTop + cellSize * HEATMAP_MONTH_ROW_RATIO // space for month labels
 
         // draw month labels
         monthLabels.forEach { (col, name) ->
