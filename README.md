@@ -21,7 +21,7 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | 시청 통계 기능 전체 설계 및 구현 | Claude Code | 기능 없음 | UseCase 49개, Repository 11개 인터페이스 (작성 시점 값 — 현재는 UseCase 78개, Repository 인터페이스 21개) |
 | PR 코드 리뷰 자동화 | GitHub Actions + Claude API | 수동 리뷰 | PR 생성 시 자동 리뷰 코멘트 게시 |
 | 테스트 커버리지 개선 | Claude Code + JaCoCo | 미측정 (0%) | Line **78%** / Branch **72%** 달성 |
-| 유닛 테스트 작성 | Claude Code | 0개 | **987개** 자동 작성 |
+| 유닛 테스트 작성 | Claude Code | 0개 | **991개** 자동 작성 |
 | 라이브러리 보안 취약점 분석 | Exa MCP | 미점검 | 실시간 웹 검색으로 실제 버그 발견 |
 | think / ultra think 프롬프트 비교 | Claude Code | 단일 분석 | 4에이전트 병렬, **30개+ 이슈** 자동 발견 |
 
@@ -41,7 +41,7 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Category | Stack |
 |----------|-------|
 | Language | Kotlin 2.3.21 |
-| Build | AGP 9.5.3, Gradle 9.9.4, KSP 2.3.15 |
+| Build | AGP 9.5.3, Gradle 9.9.4, KSP 2.3.16 |
 | UI | XML Layouts + ViewBinding (대부분 화면), Jetpack Compose(검색 결과 화면 일부 + 온보딩 화면), Jetpack Glance(박스오피스 위젯), Material Components 1.14.0 |
 | Architecture | Clean Architecture, MVVM |
 | DI | Hilt 2.61 |
@@ -53,9 +53,9 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Navigation | Navigation Component 2.10.2, Safe Args |
 | Security | Certificate Pinning (OkHttp), EncryptedSharedPreferences |
 | Background | WorkManager 2.12.0 |
-| Test | JUnit 4, MockK 1.14.13, Turbine 1.2.1 (987개 유닛 + 41개 계측 테스트) |
+| Test | JUnit 4, MockK 1.14.13, Turbine 1.2.1 (991개 유닛 + 41개 계측 테스트) |
 | CI/CD | GitHub Actions (Build / Test / Coverage / Cert Pinning / Claude 자동 리뷰 / Auto-merge) |
-| Static Analysis | Detekt 2.0.0-alpha.7 + KtLint |
+| Static Analysis | Detekt 2.0.0-alpha.8 + KtLint |
 
 ---
 
@@ -176,7 +176,7 @@ KMRB에 일괄 조회 API가 없어 결과를 항목별로 조회해 걸러냅�
 
 ## Testing
 
-유닛 테스트 **987개** + 계측(androidTest) 테스트 **41개** | Line Coverage **78%** | Branch Coverage **72%**
+유닛 테스트 **991개** + 계측(androidTest) 테스트 **41개** | Line Coverage **78%** | Branch Coverage **72%**
 
 > 커버리지는 2026-12-08 `jacocoTestReport` 리포트(같은 코드의 12-07 유닛 테스트 실행분): Line 78.41% / Branch 71.63% / Instruction 73.64%. 계측 테스트 41개는 `@Test` 개수(Espresso UI 테스트와 Room 백업 복원 테스트 7개 포함)이며 CI는 androidTest를 실행하지 않습니다.
 
