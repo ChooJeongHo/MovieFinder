@@ -53,7 +53,7 @@ Clean Architecture + MVVM 패턴 기반으로, 오프라인 캐시, 다크 모�
 | Navigation | Navigation Component 2.10.2, Safe Args |
 | Security | Certificate Pinning (OkHttp), EncryptedSharedPreferences |
 | Background | WorkManager 2.12.0 |
-| Test | JUnit 4, MockK 1.14.13, Turbine 1.2.1 (996개 유닛 + 41개 계측 테스트) |
+| Test | JUnit 4, MockK 1.14.13, Turbine 1.2.1 (996개 유닛 + 42개 계측 테스트) |
 | CI/CD | GitHub Actions (Build / Test / Coverage / Cert Pinning / Claude 자동 리뷰 / Auto-merge) |
 | Static Analysis | Detekt 2.0.0-alpha.8 + KtLint |
 
@@ -176,7 +176,7 @@ KMRB에 일괄 조회 API가 없어 결과를 항목별로 조회해 걸러냅�
 
 ## Testing
 
-유닛 테스트 **996개** + 계측(androidTest) 테스트 **41개** | Line Coverage **78%** | Branch Coverage **72%**
+유닛 테스트 **996개** + 계측(androidTest) 테스트 **42개** | Line Coverage **78%** | Branch Coverage **72%**
 
 > 커버리지는 2026-12-08 `jacocoTestReport` 리포트(같은 코드의 12-07 유닛 테스트 실행분): Line 78.41% / Branch 71.63% / Instruction 73.64%. 계측 테스트 41개는 `@Test` 개수(Espresso UI 테스트와 Room 백업 복원 테스트 7개 포함)이며 CI는 androidTest를 실행하지 않습니다.
 

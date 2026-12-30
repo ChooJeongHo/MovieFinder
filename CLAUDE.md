@@ -133,11 +133,12 @@ KOFB_API_KEY=KMRB_키             # KMRB 관람등급 (BuildConfig 이름은 KMR
 ```
 주요 커버(테스트 파일 수): `*ViewModelTest` 9, `*Repository*Test` 21, `*UseCase*Test` 27, `*PagingSource*Test` 3, 유틸/워커 다수.
 
-### 계측 테스트 (androidTest, 41개)
+### 계측 테스트 (androidTest, 42개)
 ```bash
 ./gradlew connectedDebugAndroidTest
 ```
 - `MainActivityTest` (5): 하단 네비게이션, 화면 이동 검증
+- `PosterTagSuggesterBitmapTest` (1): 태그 추천이 화면의 Coil 비트맵을 `recycle()`하지 않음 — `PosterTagSuggester`를 고치면 실행
 - `BackupRestoreGenreTest` (7): 백업 복원의 장르 행 생성·중복 건너뜀 (Room, UI 아님)
 - HiltTestRunner 설정, `@HiltAndroidTest` + `HiltAndroidRule`
 - **CI는 androidTest를 실행하지 않는다** — 해당 코드를 고치면 기기/에뮬레이터에서 직접 돌릴 것
