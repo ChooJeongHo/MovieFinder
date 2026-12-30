@@ -17,7 +17,6 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
-import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
@@ -90,18 +89,12 @@ class CalendarHeatmapView @JvmOverloads constructor(
 
         val countMap = items.associateBy { it.date }
 
-        // find the Sunday on or before startDate
-        val startDow = startDate.dayOfWeek.ordinal // Mon=0..Sun=6
-        val sundayOffset = (startDow + 1) % 7 // days back to reach Sunday
-        var current = startDate.minus(DatePeriod(days = sundayOffset))
+        heatmapMonthLabels(startDate, today).forEach { (column, month) ->
+            monthLabels.add(column to cachedShortMonths[month - 1])
+        }
 
-        var col = 0
-        var lastMonth = -1
+        var current = heatmapGridStart(startDate)
         while (current <= today) {
-            if (current.month.number != lastMonth && current >= startDate) {
-                monthLabels.add(col to cachedShortMonths[current.month.number - 1])
-                lastMonth = current.month.number
-            }
             val count = countMap[current.toString()]?.count ?: 0
             if (current >= startDate) {
                 cells.add(Cell(date = current, count = count))
@@ -109,7 +102,6 @@ class CalendarHeatmapView @JvmOverloads constructor(
                 cells.add(Cell(date = current, count = -1)) // padding, not shown
             }
             current = current.plus(DatePeriod(days = 1))
-            if (current.dayOfWeek.ordinal == 0) col++ // new week starts Monday
         }
 
         val watchedDays = items.count { it.count > 0 }
