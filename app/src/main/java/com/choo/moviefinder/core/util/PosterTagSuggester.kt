@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
@@ -54,23 +55,18 @@ class PosterTagSuggester @Inject constructor(
         }
     }
 
-    // Coil로 이미지를 로드하고 ML Kit 처리를 위해 소프트웨어 비트맵으로 반환한다
-    private suspend fun loadSoftwareBitmap(url: String): Bitmap? =
+    // ML Kit에 넘길 소프트웨어 비트맵을 Coil로 로드한다.
+    // 이 비트맵은 Coil 메모리 캐시의 것이라 recycle()하지 않는다(같은 포스터를 그리는 화면이 죽는다).
+    internal suspend fun loadSoftwareBitmap(url: String): Bitmap? =
         try {
             val request = ImageRequest.Builder(context)
                 .data(url)
+                // ML Kit은 hardware bitmap을 읽지 못한다
+                .allowHardware(false)
                 .build()
             val result = SingletonImageLoader.get(context).execute(request)
             val drawable = (result as? SuccessResult)?.image?.asDrawable(context.resources)
-            val bitmap = (drawable as? BitmapDrawable)?.bitmap
-            // Hardware bitmap은 ML Kit에서 사용 불가 → ARGB_8888 소프트웨어 비트맵으로 복사 후 원본 해제
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-                bitmap?.config == Bitmap.Config.HARDWARE
-            ) {
-                bitmap.copy(Bitmap.Config.ARGB_8888, false).also { bitmap.recycle() }
-            } else {
-                bitmap
-            }
+            (drawable as? BitmapDrawable)?.bitmap
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.w(e, "포스터 비트맵 로드 실패: %s", url)
